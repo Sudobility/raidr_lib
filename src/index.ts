@@ -27,6 +27,11 @@ export {
 } from './hooks/useSiteCatalog';
 export { useMcp, type UseMcpOptions, type UseMcpResult } from './hooks/useMcp';
 export {
+  useRoute,
+  type UseRouteOptions,
+  type UseRouteResult,
+} from './hooks/useRoute';
+export {
   useSkill,
   type UseSkillOptions,
   type UseSkillResult,
