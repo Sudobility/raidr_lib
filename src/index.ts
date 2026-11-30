@@ -53,9 +53,11 @@ export {
   type ConnectConfigs,
   type ConnectConfigsInput,
   API_KEY_PLACEHOLDER,
+  CREDENTIAL_VAR,
   mcpServerName,
   shellQuote,
   SITE_TOKEN_PLACEHOLDER,
+  utcpManualUrl,
 } from './utils/connectConfigs';
 export {
   type SkillInstallInput,

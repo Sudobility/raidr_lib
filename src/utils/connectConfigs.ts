@@ -1,22 +1,26 @@
 /**
- * @fileoverview Connection snippets for the hosted MCP endpoint, one per client.
+ * @fileoverview Connection snippets for a host's UTCP manual.
  *
- * Every connection carries two credentials in two headers:
- * - `Authorization: Bearer raidr_...`: the user's raidr entity API key, which
- *   gets them into raidr's hosted MCP server at all;
- * - `X-Raidr-Token: ...`: their own token for the upstream site, which the
- *   server forwards to that site's API and never stores.
- * Values the user has not entered yet appear as space-free placeholders so
- * the snippets survive shells and Windows argument splitting.
+ * raidr serves a UTCP manual per API host; a UTCP client reads the manual and
+ * calls the upstream API itself (raidr is not in the per-call path). Two
+ * credentials live in two different places:
+ * - the user's raidr entity API key (`Authorization: Bearer raidr_…`) — used
+ *   once to FETCH the gated manual from raidr;
+ * - the user's own token for the upstream site — supplied to the UTCP client as
+ *   the variable the manual's auth descriptor references (`${API_KEY}`), and
+ *   sent by the client straight to the site, never to raidr.
+ * Values the user has not entered yet appear as space-free placeholders.
  */
-import { mcpProxyUrl, RAIDR_TOKEN_HEADER } from '@sudobility/raidr_types';
+
+/** The variable the raidr-projected manual injects the upstream credential into. */
+export const CREDENTIAL_VAR = 'API_KEY';
 
 /** Inputs for `buildConnectConfigs`. */
 export interface ConnectConfigsInput {
   apiHost: string;
-  /** raidr_api base, e.g. https://api.raidr.app */
+  /** raidr_api (or the gateway) base, e.g. https://api.raidr.app */
   apiBaseUrl: string;
-  /** Name the MCP client shows for this server; defaults to mcpServerName(apiHost). */
+  /** Name the UTCP client shows for this provider; defaults to mcpServerName(apiHost). */
   serverName?: string;
   /** The user's raidr entity API key (`raidr_...`); a placeholder when absent. */
   apiKey?: string;
@@ -24,23 +28,26 @@ export interface ConnectConfigsInput {
   siteToken?: string;
   /**
    * Whether the upstream API needs a site token (manifest auth style other
-   * than "none"). When false the X-Raidr-Token header is left out entirely.
+   * than "none"). When false the credential variable is left out entirely.
    */
   needsSiteToken?: boolean;
 }
 
-/** Copy-ready snippets; every `json` is pretty-printed with 2 spaces. */
+/** Copy-ready snippets; every JSON is pretty-printed with 2 spaces. */
 export interface ConnectConfigs {
-  /** The hosted endpoint, `${apiBaseUrl}/mcp/${apiHost}`. */
-  url: string;
-  /** The headers every client sends, in order. */
-  headers: Record<string, string>;
-  /** `claude mcp add ...` one-liner, and the equivalent `.mcp.json`. */
-  claudeCode: { cli: string; json: string };
-  /** `claude_desktop_config.json`, bridged through mcp-remote. */
-  claudeDesktop: { json: string };
-  /** `.cursor/mcp.json`. */
-  cursor: { json: string };
+  /** The UTCP manual URL (`${apiBaseUrl}/api/v1/apis/${apiHost}/utcp`), GET, gated. */
+  manualUrl: string;
+  /** Headers used to FETCH the manual: the raidr API key. */
+  fetchHeaders: Record<string, string>;
+  /** A `curl` that fetches the manual. */
+  curl: string;
+  /** A UTCP client config (JSON) that registers this manual as a provider. */
+  clientConfig: string;
+  /**
+   * The variable the manual injects the upstream credential into — set it to
+   * the site token in your UTCP client. Null when the API needs no credential.
+   */
+  credentialVar: string | null;
 }
 
 /** Shown until the user pastes their raidr API key. */
@@ -61,68 +68,60 @@ export function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-/** All client snippets for one API host; missing credentials become placeholders. */
+/** The UTCP manual URL for one host on the given base. */
+export function utcpManualUrl(apiBaseUrl: string, apiHost: string): string {
+  return `${apiBaseUrl.replace(/\/+$/, '')}/api/v1/apis/${encodeURIComponent(
+    apiHost
+  )}/utcp`;
+}
+
+/** All connection snippets for one API host; missing credentials become placeholders. */
 export function buildConnectConfigs(
   input: ConnectConfigsInput
 ): ConnectConfigs {
-  const url = mcpProxyUrl(input.apiBaseUrl, input.apiHost);
+  const manualUrl = utcpManualUrl(input.apiBaseUrl, input.apiHost);
   const name = input.serverName ?? mcpServerName(input.apiHost);
   const apiKey = input.apiKey?.trim() || API_KEY_PLACEHOLDER;
   const siteToken = input.siteToken?.trim() || SITE_TOKEN_PLACEHOLDER;
   const needsSiteToken = input.needsSiteToken ?? true;
 
-  const headers: Record<string, string> = {
+  const fetchHeaders: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
   };
-  if (needsSiteToken) headers[RAIDR_TOKEN_HEADER] = siteToken;
 
-  const cliHeaders = Object.entries(headers)
-    .map(([k, v]) => `--header ${shellQuote(`${k}: ${v}`)}`)
-    .join(' ');
+  const curl = `curl ${shellQuote(manualUrl)} -H ${shellQuote(
+    `Authorization: Bearer ${apiKey}`
+  )}`;
 
-  // mcp-remote's README pattern: values in env, "Name:${VAR}" args with no
-  // space, because Claude Desktop on Windows splits arguments on spaces.
-  const desktopArgs = [
-    '-y',
-    'mcp-remote',
-    url,
-    '--header',
-    'Authorization:${RAIDR_AUTH}',
-  ];
-  const desktopEnv: Record<string, string> = { RAIDR_AUTH: `Bearer ${apiKey}` };
-  if (needsSiteToken) {
-    desktopArgs.push('--header', `${RAIDR_TOKEN_HEADER}:\${RAIDR_SITE_TOKEN}`);
-    desktopEnv.RAIDR_SITE_TOKEN = siteToken;
-  }
+  // A UTCP client registers a manual via a "manual call template": where to
+  // fetch it (with the raidr key) and, via `variables`, the upstream
+  // credential the manual references.
+  const config: {
+    manual_call_templates: Array<Record<string, unknown>>;
+    variables?: Record<string, string>;
+  } = {
+    manual_call_templates: [
+      {
+        name,
+        call_template_type: 'http',
+        http_method: 'GET',
+        url: manualUrl,
+        auth: {
+          auth_type: 'api_key',
+          api_key: `Bearer ${apiKey}`,
+          var_name: 'Authorization',
+          location: 'header',
+        },
+      },
+    ],
+  };
+  if (needsSiteToken) config.variables = { [CREDENTIAL_VAR]: siteToken };
 
   return {
-    url,
-    headers,
-    claudeCode: {
-      cli: `claude mcp add --transport http ${name} ${url} ${cliHeaders}`,
-      json: JSON.stringify(
-        { mcpServers: { [name]: { type: 'http', url, headers } } },
-        null,
-        2
-      ),
-    },
-    claudeDesktop: {
-      json: JSON.stringify(
-        {
-          mcpServers: {
-            [name]: { command: 'npx', args: desktopArgs, env: desktopEnv },
-          },
-        },
-        null,
-        2
-      ),
-    },
-    cursor: {
-      json: JSON.stringify(
-        { mcpServers: { [name]: { url, headers } } },
-        null,
-        2
-      ),
-    },
+    manualUrl,
+    fetchHeaders,
+    curl,
+    clientConfig: JSON.stringify(config, null, 2),
+    credentialVar: needsSiteToken ? CREDENTIAL_VAR : null,
   };
 }
