@@ -1,6 +1,6 @@
 /**
  * Tool routing for the app: turn a free-text request into a ranked bundle of
- * MCP servers/tools (`POST /route`), and drive sign-in for any server whose
+ * API manifests/tools (`POST /route`), and drive sign-in for any server whose
  * auth the caller does not yet satisfy — reusing the exact login machinery as
  * the endpoint playground: the {@link LoginWindowState} state machine,
  * `openLoginWindow` (a group's `auth.domain` maps straight onto it),

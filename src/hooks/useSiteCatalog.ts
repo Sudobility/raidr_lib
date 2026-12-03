@@ -12,7 +12,7 @@ import {
 export interface UseSiteCatalogOptions {
   networkClient: NetworkClient;
   baseUrl: string;
-  /** Only sites that call this API host (used on the MCP detail page). */
+  /** Only sites that call this API host (used on the manifest detail page). */
   apiHost?: string;
 }
 

@@ -3,7 +3,7 @@ import {
   API_KEY_PLACEHOLDER,
   buildConnectConfigs,
   CREDENTIAL_VAR,
-  mcpServerName,
+  manifestServerName,
   shellQuote,
   SITE_TOKEN_PLACEHOLDER,
   utcpManualUrl,
@@ -16,8 +16,8 @@ const base = {
 
 describe('connectConfigs (UTCP)', () => {
   it('derives a safe provider name', () => {
-    expect(mcpServerName('api.example.com')).toBe('raidr-api-example-com');
-    expect(mcpServerName('localhost:8123')).toBe('raidr-localhost-8123');
+    expect(manifestServerName('api.example.com')).toBe('raidr-api-example-com');
+    expect(manifestServerName('localhost:8123')).toBe('raidr-localhost-8123');
   });
 
   it('builds the gated manual URL (trailing slash trimmed, host encoded)', () => {

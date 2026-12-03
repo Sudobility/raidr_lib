@@ -20,7 +20,7 @@ export interface ConnectConfigsInput {
   apiHost: string;
   /** raidr_api (or the gateway) base, e.g. https://api.raidr.app */
   apiBaseUrl: string;
-  /** Name the UTCP client shows for this provider; defaults to mcpServerName(apiHost). */
+  /** Name the UTCP client shows for this provider; defaults to manifestServerName(apiHost). */
   serverName?: string;
   /** The user's raidr entity API key (`raidr_...`); a placeholder when absent. */
   apiKey?: string;
@@ -56,7 +56,7 @@ export const API_KEY_PLACEHOLDER = 'raidr_YOUR_API_KEY';
 export const SITE_TOKEN_PLACEHOLDER = 'YOUR_SITE_TOKEN';
 
 /** `api.example.com` → `raidr-api-example-com` */
-export function mcpServerName(apiHost: string): string {
+export function manifestServerName(apiHost: string): string {
   return `raidr-${apiHost
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -80,7 +80,7 @@ export function buildConnectConfigs(
   input: ConnectConfigsInput
 ): ConnectConfigs {
   const manualUrl = utcpManualUrl(input.apiBaseUrl, input.apiHost);
-  const name = input.serverName ?? mcpServerName(input.apiHost);
+  const name = input.serverName ?? manifestServerName(input.apiHost);
   const apiKey = input.apiKey?.trim() || API_KEY_PLACEHOLDER;
   const siteToken = input.siteToken?.trim() || SITE_TOKEN_PLACEHOLDER;
   const needsSiteToken = input.needsSiteToken ?? true;

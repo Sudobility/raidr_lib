@@ -1,8 +1,8 @@
 /**
  * Presentation helpers for manifest tools, used by the app's tools table and
- * by `useMcp` to split read and write tools.
+ * by `useManifest` to split read and write tools.
  */
-import type { JsonSchema, McpTool } from '@sudobility/raidr_types';
+import type { ApiManifestTool, JsonSchema } from '@sudobility/raidr_types';
 
 /** One input of a tool, flattened from its JSON Schema for display. */
 export interface ToolInputField {
@@ -36,7 +36,7 @@ function schemaType(schema: JsonSchema | undefined): string {
  * the path template is `path`, then a key of `request.query` is `query`, then
  * a key of `request.headers` is `header`, otherwise `body`.
  */
-export function toolInputFields(tool: McpTool): ToolInputField[] {
+export function toolInputFields(tool: ApiManifestTool): ToolInputField[] {
   const required = new Set(tool.inputSchema.required ?? []);
   const pathParams = new Set(
     Array.from(
@@ -64,7 +64,7 @@ export function toolInputFields(tool: McpTool): ToolInputField[] {
 }
 
 /** `get_user(userId: string, expand?: boolean)` */
-export function formatToolSignature(tool: McpTool): string {
+export function formatToolSignature(tool: ApiManifestTool): string {
   const args = toolInputFields(tool)
     .map(f => `${f.name}${f.required ? '' : '?'}: ${f.type}`)
     .join(', ');
@@ -72,7 +72,7 @@ export function formatToolSignature(tool: McpTool): string {
 }
 
 /** `GET /api/users/{userId}` */
-export function formatToolRequest(tool: McpTool): string {
+export function formatToolRequest(tool: ApiManifestTool): string {
   return `${tool.request.method} ${tool.request.pathTemplate}`;
 }
 
@@ -81,6 +81,6 @@ export function formatToolRequest(tool: McpTool): string {
  * or any tool whose description starts with `mutates:` (case-insensitive),
  * so a GET with side effects can be flagged in its description.
  */
-export function isMutatingTool(tool: McpTool): boolean {
+export function isMutatingTool(tool: ApiManifestTool): boolean {
   return tool.request.method !== 'GET' || /^mutates:/i.test(tool.description);
 }

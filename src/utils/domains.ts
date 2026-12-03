@@ -6,7 +6,7 @@ export interface DomainEntry {
   origin: string;
   /** What to show: the hostname without `www.`. */
   domain: string;
-  /** API hosts behind the site, sorted; each may have docs, an MCP server and a skill. */
+  /** API hosts behind the site, sorted; each may have docs, an API manifest and a skill. */
   apiHosts: string[];
   lastCrawledAt: string | null;
 }

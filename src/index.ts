@@ -1,8 +1,8 @@
 /**
  * @sudobility/raidr_lib - Business logic for raidr apps
  *
- * Catalog hooks (search + pagination state), MCP/skill/site detail hooks,
- * connection snippets for MCP clients, and skill install instructions.
+ * Catalog hooks (search + pagination state), manifest/skill/site detail hooks,
+ * connection snippets for UTCP clients, and skill install instructions.
  * No UI components.
  *
  * Layer: raidr_types -> raidr_client -> raidr_lib -> raidr_app. Hooks read
@@ -14,9 +14,9 @@
 
 export { CATALOG_PAGE_SIZE, type CatalogResult } from './hooks/catalog';
 export {
-  useMcpCatalog,
-  type UseMcpCatalogOptions,
-} from './hooks/useMcpCatalog';
+  useManifestCatalog,
+  type UseManifestCatalogOptions,
+} from './hooks/useManifestCatalog';
 export {
   useSkillCatalog,
   type UseSkillCatalogOptions,
@@ -25,7 +25,11 @@ export {
   useSiteCatalog,
   type UseSiteCatalogOptions,
 } from './hooks/useSiteCatalog';
-export { useMcp, type UseMcpOptions, type UseMcpResult } from './hooks/useMcp';
+export {
+  useManifest,
+  type UseManifestOptions,
+  type UseManifestResult,
+} from './hooks/useManifest';
 export {
   useRoute,
   type UseRouteOptions,
@@ -54,7 +58,7 @@ export {
   type ConnectConfigsInput,
   API_KEY_PLACEHOLDER,
   CREDENTIAL_VAR,
-  mcpServerName,
+  manifestServerName,
   shellQuote,
   SITE_TOKEN_PLACEHOLDER,
   utcpManualUrl,

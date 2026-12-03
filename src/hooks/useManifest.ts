@@ -1,18 +1,18 @@
 /**
- * Everything the MCP detail page needs from one hook: the manifest, tools
+ * Everything the manifest detail page needs from one hook: the manifest, tools
  * split by effect, the companion skill and connection snippets.
  */
 import { useMemo } from 'react';
 import {
-  useRaidrMcp,
-  useRaidrMcpSummary,
+  useRaidrManifest,
+  useRaidrManifestSummary,
   useRaidrSkill,
 } from '@sudobility/raidr_client';
 import type {
-  Mcp,
-  McpManifest,
-  McpSummary,
-  McpTool,
+  ApiManifest,
+  ApiManifestRecord,
+  ApiManifestSummary,
+  ApiManifestTool,
   Skill,
 } from '@sudobility/raidr_types';
 import type { NetworkClient } from '@sudobility/types';
@@ -23,8 +23,8 @@ import {
 import { isMutatingTool } from '../utils/tools';
 import { detailState } from '../utils/errors';
 
-/** Inputs for {@link useMcp}. */
-export interface UseMcpOptions {
+/** Inputs for {@link useManifest}. */
+export interface UseManifestOptions {
   networkClient: NetworkClient;
   baseUrl: string;
   apiHost: string;
@@ -40,35 +40,35 @@ export interface UseMcpOptions {
   siteToken?: string;
 }
 
-/** What {@link useMcp} returns. */
-export interface UseMcpResult {
+/** What {@link useManifest} returns. */
+export interface UseManifestResult {
   /** Public top-level info; available signed in or out. */
-  summary: McpSummary | null;
+  summary: ApiManifestSummary | null;
   /** The full row with manifest; null while signed out. */
-  mcp: Mcp | null;
-  manifest: McpManifest | null;
-  tools: McpTool[];
+  record: ApiManifestRecord | null;
+  manifest: ApiManifest | null;
+  tools: ApiManifestTool[];
   /** Tools for which `isMutatingTool` is false. */
-  readTools: McpTool[];
+  readTools: ApiManifestTool[];
   /** Tools that change upstream state (non-GET or described `mutates:`). */
-  writeTools: McpTool[];
+  writeTools: ApiManifestTool[];
   /** The companion skill, when one has been published. */
   skill: Skill | null;
   connect: ConnectConfigs;
   /** Signed out: show the summary and a sign-in prompt instead of details. */
   requiresSignIn: boolean;
   isLoading: boolean;
-  /** True only when the API answered that no MCP exists for this host. */
+  /** True only when the API answered that no API manifest exists for this host. */
   notFound: boolean;
   /** A failure other than not-found, such as the API being unreachable. */
   error: Error | null;
 }
 
 /**
- * One MCP for its detail page. The public summary is always loaded (for the
+ * One API manifest for its detail page. The public summary is always loaded (for the
  * header and the 404 decision); the full manifest only when signed in.
  */
-export function useMcp(options: UseMcpOptions): UseMcpResult {
+export function useManifest(options: UseManifestOptions): UseManifestResult {
   const {
     networkClient,
     baseUrl,
@@ -77,18 +77,23 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     apiKey,
     siteToken,
   } = options;
-  const summaryQuery = useRaidrMcpSummary(networkClient, baseUrl, apiHost, {
-    retry: false,
-  });
-  const mcpQuery = useRaidrMcp(networkClient, baseUrl, apiHost, {
+  const summaryQuery = useRaidrManifestSummary(
+    networkClient,
+    baseUrl,
+    apiHost,
+    {
+      retry: false,
+    }
+  );
+  const manifestQuery = useRaidrManifest(networkClient, baseUrl, apiHost, {
     retry: false,
     enabled: isAuthenticated,
   });
   const skillQuery = useRaidrSkill(networkClient, baseUrl, apiHost);
 
   const summary = summaryQuery.data?.data ?? null;
-  const mcp = isAuthenticated ? (mcpQuery.data?.data ?? null) : null;
-  const manifest = mcp?.manifest ?? null;
+  const record = isAuthenticated ? (manifestQuery.data?.data ?? null) : null;
+  const manifest = record?.manifest ?? null;
   const tools = useMemo(() => manifest?.tools ?? [], [manifest]);
   const readTools = useMemo(
     () => tools.filter(t => !isMutatingTool(t)),
@@ -114,12 +119,12 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     enabled: apiHost.length > 0,
   });
   const fullState = isAuthenticated
-    ? detailState({ ...mcpQuery, enabled: apiHost.length > 0 })
+    ? detailState({ ...manifestQuery, enabled: apiHost.length > 0 })
     : { notFound: false, error: null };
 
   return {
     summary,
-    mcp,
+    record,
     manifest,
     tools,
     readTools,
@@ -128,7 +133,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     connect,
     requiresSignIn: !isAuthenticated,
     isLoading:
-      summaryQuery.isLoading || (isAuthenticated && mcpQuery.isLoading),
+      summaryQuery.isLoading || (isAuthenticated && manifestQuery.isLoading),
     notFound: summaryState.notFound,
     error: summaryState.error ?? fullState.error,
   };

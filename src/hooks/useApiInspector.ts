@@ -1,15 +1,15 @@
 /**
  * The API inspector for one API host: its endpoint list (grouped by tag, each
- * with a playground link reference) and links to its MCP server and skill
+ * with a playground link reference) and links to its API manifest and skill
  * when those exist. The endpoint list needs a signed-in user, like the full
- * MCP manifest; the public summary is always loaded.
+ * API manifest; the public summary is always loaded.
  */
 import { useMemo } from 'react';
 import {
   useRaidrApiDoc,
   useRaidrApiFlow,
   useRaidrApiSummary,
-  useRaidrMcpSummary,
+  useRaidrManifestSummary,
   useRaidrSkill,
 } from '@sudobility/raidr_client';
 import type { ApiDoc, ApiDocSummary } from '@sudobility/raidr_types';
@@ -38,8 +38,8 @@ export interface UseApiInspectorResult {
   groups: EndpointGroup[];
   /** The flow map (empty when no links are known). */
   flow: FlowGraph;
-  /** An MCP server exists for this host. */
-  hasMcp: boolean;
+  /** An API manifest exists for this host. */
+  hasManifest: boolean;
   /** The skill's slug when a skill exists. */
   skillSlug: string | null;
   requiresSignIn: boolean;
@@ -60,9 +60,14 @@ export function useApiInspector(
     enabled: isAuthenticated,
     retry: false,
   });
-  const mcpQuery = useRaidrMcpSummary(networkClient, baseUrl, apiHost, {
-    retry: false,
-  });
+  const manifestQuery = useRaidrManifestSummary(
+    networkClient,
+    baseUrl,
+    apiHost,
+    {
+      retry: false,
+    }
+  );
   const skillQuery = useRaidrSkill(networkClient, baseUrl, apiHost, {
     retry: false,
   });
@@ -99,7 +104,7 @@ export function useApiInspector(
     doc,
     groups,
     flow,
-    hasMcp: mcpQuery.data?.success === true,
+    hasManifest: manifestQuery.data?.success === true,
     skillSlug: skillQuery.data?.success
       ? (skillQuery.data.data?.name ?? null)
       : null,

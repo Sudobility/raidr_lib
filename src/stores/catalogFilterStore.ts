@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 /** The three catalogs, each with its own independent filter. */
-export type CatalogKind = 'mcps' | 'skills' | 'sites';
+export type CatalogKind = 'apiManifests' | 'skills' | 'sites';
 
 /** Filter for one catalog. */
 export interface CatalogFilter {
@@ -35,7 +35,7 @@ const EMPTY: CatalogFilter = { search: '', page: 0 };
 export const useCatalogFilterStore = create<CatalogFilterState>()(
   persist(
     set => ({
-      filters: { mcps: EMPTY, skills: EMPTY, sites: EMPTY },
+      filters: { apiManifests: EMPTY, skills: EMPTY, sites: EMPTY },
       setSearch: (kind, search) =>
         set(state => ({
           filters: { ...state.filters, [kind]: { search, page: 0 } },

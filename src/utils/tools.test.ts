@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { McpTool } from '@sudobility/raidr_types';
+import type { ApiManifestTool } from '@sudobility/raidr_types';
 import {
   formatToolRequest,
   formatToolSignature,
@@ -7,7 +7,7 @@ import {
   toolInputFields,
 } from './tools';
 
-const tool: McpTool = {
+const tool: ApiManifestTool = {
   name: 'create_note',
   description: 'Mutates: create a note',
   inputSchema: {
